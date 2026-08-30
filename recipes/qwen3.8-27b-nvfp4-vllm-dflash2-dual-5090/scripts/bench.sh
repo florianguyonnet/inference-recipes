@@ -12,13 +12,15 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 TOOLS_DIR="$(cd "${PROJECT_DIR}/../../tools" && pwd)"
+# A port passed in the environment wins over .env: profiles serve on 8000 or 8100.
+ENV_PORT="${VLLM_PORT:-}"
 if [[ -f "${PROJECT_DIR}/.env" ]]; then
     # shellcheck source=/dev/null
     set -a; source "${PROJECT_DIR}/.env"; set +a
 fi
 
 IMAGE="${IMAGE:-vllm-dflash2:local}"
-PORT="${VLLM_PORT:-8100}"
+PORT="${ENV_PORT:-${VLLM_PORT:-8100}}"
 URL="http://localhost:${PORT}"
 MODEL="${SERVED_MODEL_NAME:-Qwen3.8-27B-NVFP4}"
 LABEL="${1:-dflash2}"

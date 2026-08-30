@@ -42,7 +42,7 @@ desired GPU memory utilization`.
 ## Measured performance
 
 `tools/benchmark_agent.py`, TP=2, 512k (YaRN), fp8 KV, 256 output tokens.
-NVFP4 column is the sibling recipe (`../qwen3-27b-nvfp4-vllm-dual-5090`), same
+NVFP4 column is the sibling recipe (`../qwen3.8-27b-nvfp4-vllm-dual-5090`), same
 box, same tool, no drafter.
 
 | Scenario | NVFP4 (unsloth) | FP8, no drafter | FP8 + MTP k=3, seqs 4 |

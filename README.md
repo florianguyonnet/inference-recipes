@@ -6,11 +6,11 @@ Tested, reproducible setups for serving self-hosted models. Each recipe ships a 
 
 | Recipe | Checkpoint | Engine | Solo decode | 7-8 concurrent | Context |
 |---|---|---|---|---|---|
-| [qwen3-27b-nvfp4-slang-dflash2-dual-5090](recipes/qwen3-27b-nvfp4-slang-dflash2-dual-5090/) | Qwen3.8-27B-NVFP4 (Inferact) | SGLang main + DFlash2 | 178-187 tok/s | 624 tok/s | 250k (KV pool) |
-| [qwen3-27b-nvfp4-slang-dual-5090](recipes/qwen3-27b-nvfp4-slang-dual-5090/) | Qwen3.8-27B-NVFP4 (RadixArk) | SGLang + DSpark | 120-190 tok/s | 434 tok/s | 262k (native) |
-| [qwen3-27b-nvfp4-vllm-dflash2-dual-5090](recipes/qwen3-27b-nvfp4-vllm-dflash2-dual-5090/) | Qwen3.8-27B-NVFP4 (unsloth) | vLLM nightly + DFlash2 | 132-155 tok/s | 268 tok/s | 512k (YaRN) |
-| [qwen3-27b-fp8-vllm-dual-5090](recipes/qwen3-27b-fp8-vllm-dual-5090/) | Qwen3.8-27B-FP8 (official) | vLLM 0.27.1 + MTP | 95 tok/s | 194 tok/s | 512k (YaRN) |
-| [qwen3-27b-nvfp4-vllm-dual-5090](recipes/qwen3-27b-nvfp4-vllm-dual-5090/) | Qwen3.8-27B-NVFP4 (unsloth) | vLLM 0.27.1 | 96 tok/s | 368 tok/s | 512k (YaRN) |
+| [qwen3.8-27b-nvfp4-slang-dflash2-dual-5090](recipes/qwen3.8-27b-nvfp4-slang-dflash2-dual-5090/) | Qwen3.8-27B-NVFP4 (Inferact) | SGLang main + DFlash2 | 178-187 tok/s | 624 tok/s | 250k (KV pool) |
+| [qwen3.8-27b-nvfp4-slang-dual-5090](recipes/qwen3.8-27b-nvfp4-slang-dual-5090/) | Qwen3.8-27B-NVFP4 (RadixArk) | SGLang + DSpark | 120-190 tok/s | 434 tok/s | 262k (native) |
+| [qwen3.8-27b-nvfp4-vllm-dflash2-dual-5090](recipes/qwen3.8-27b-nvfp4-vllm-dflash2-dual-5090/) | Qwen3.8-27B-NVFP4 (unsloth) | vLLM 0.28.0 + DFlash2 (NVFP4 draft) | 115-152 tok/s | 258 tok/s | 512k (YaRN) |
+| [qwen3.8-27b-fp8-vllm-dual-5090](recipes/qwen3.8-27b-fp8-vllm-dual-5090/) | Qwen3.8-27B-FP8 (official) | vLLM 0.27.1 + MTP | 95 tok/s | 194 tok/s | 512k (YaRN) |
+| [qwen3.8-27b-nvfp4-vllm-dual-5090](recipes/qwen3.8-27b-nvfp4-vllm-dual-5090/) | Qwen3.8-27B-NVFP4 (unsloth) | vLLM 0.27.1 | 96 tok/s | 368 tok/s | 512k (YaRN) |
 
 Both DFlash2 recipes need a patched engine: the drafter shipped 2026-08-18, and
 neither vLLM nor SGLang has it in a release. Their default profiles favour

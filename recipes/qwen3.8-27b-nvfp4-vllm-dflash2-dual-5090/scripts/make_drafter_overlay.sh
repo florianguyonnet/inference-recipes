@@ -57,6 +57,15 @@ for f in sorted(glob.glob(os.path.join(snap, "*"))):
 cfg = json.load(open(os.path.join(snap, "config.json")))
 before = cfg.get("max_position_embeddings")
 cfg["max_position_embeddings"] = max_pos
+
+# ModelOpt NVFP4 drafters (maurienne-ai/...-NVFP4-RTNcal) ship an SGLang-shaped
+# quantization_config: `producer` is a string, and `quant_method` says "modelopt"
+# while the algo is NVFP4. vLLM reads producer as a dict (AttributeError) and
+# would otherwise route "modelopt" to the FP8 config.
+quant = cfg.get("quantization_config")
+if isinstance(quant, dict) and str(quant.get("quant_algo", "")).upper() == "NVFP4":
+    quant.pop("producer", None)
+    quant["quant_method"] = "modelopt_fp4"
 json.dump(cfg, open(os.path.join(overlay, "config.json"), "w"), indent=2)
 
 print(f"==> Overlay : {overlay}")

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build the vLLM + DFlash2 image (nightly wheel + the two open DFlash2 PRs).
+# Build vLLM v0.28.0 + the fused-KV fallback that lets an NVFP4 drafter load.
+# Only the NVFP4-drafter profile needs this image; the rest run on the stock one.
 # Usage: ./scripts/build.sh [--pull]
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -65,7 +65,7 @@ recipe's numbers still climb.
 
 ### Against the other recipes
 
-Same drafter and same target checkpoint on vLLM (`../qwen3-27b-nvfp4-vllm-dflash2-dual-5090`):
+Same drafter and same target checkpoint on vLLM (`../qwen3.8-27b-nvfp4-vllm-dflash2-dual-5090`):
 133 tok/s solo at 8k and 301 at 8 concurrent, against 187 and 624 here. SGLang's
 DFlash implementation is a year older than vLLM's and it shows: same weights,
 same drafter, 1.4x solo and 2.1x at 8 concurrent.
