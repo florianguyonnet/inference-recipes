@@ -56,8 +56,11 @@ async def stream_completion(
         "stream": True,
         # Always decode the full budget. Without it the greedy continuation can
         # emit EOS after one token, and TPOT/throughput stop being comparable
-        # between two serving configs.
+        # between two serving configs. ignore_eos alone is not enough on every
+        # engine: TabbyAPI maps it to ban_eos_token, which bans the primary EOS
+        # only, and Qwen chat checkpoints stop on <|im_end|> just as readily.
         "ignore_eos": True,
+        "min_tokens": max_tokens,
         # Speculative decoding emits several tokens in one SSE chunk, so chunks
         # are not tokens: take the count from the server's usage block.
         "stream_options": {"include_usage": True},
@@ -74,7 +77,9 @@ async def stream_completion(
 
         buffer = b""
         async for chunk in resp.content.iter_any():
-            buffer += chunk
+            # SSE allows either line ending and engines disagree: vLLM and
+            # SGLang separate events with \n\n, TabbyAPI with \r\n\r\n.
+            buffer += chunk.replace(b"\r\n", b"\n")
             while b"\n\n" in buffer:
                 line, buffer = buffer.split(b"\n\n", 1)
                 if not line.startswith(b"data: "):
