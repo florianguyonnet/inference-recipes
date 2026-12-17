@@ -1,0 +1,148 @@
+diff --git a/vllm/model_executor/layers/logits_processor.py b/vllm/model_executor/layers/logits_processor.py
+index 4be952a..e16a7f2 100644
+--- a/vllm/model_executor/layers/logits_processor.py
++++ b/vllm/model_executor/layers/logits_processor.py
+@@ -149,6 +149,10 @@ class LogitsProcessor(PluggableLayer):
+                 lm_head, hidden_states, bias=embedding_bias
+             )
+ 
++        apply_with_dtype = getattr(lm_head.quant_method, "apply_with_output_dtype", None)
++        if apply_with_dtype is not None:
++            return apply_with_dtype(lm_head, hidden_states, embedding_bias, self.head_dtype)
++
+         # A quant config that excludes lm_head hands out UnquantizedLinearMethod
+         # rather than UnquantizedEmbeddingMethod, so accept both: either way the
+         # weight is plain and `lm_head.weight` can be cast directly.
+diff --git a/vllm/models/mistral/mistral_large5/nvidia/model.py b/vllm/models/mistral/mistral_large5/nvidia/model.py
+index 9aec288..1b7d4a2 100644
+--- a/vllm/models/mistral/mistral_large5/nvidia/model.py
++++ b/vllm/models/mistral/mistral_large5/nvidia/model.py
+@@ -35,6 +35,7 @@ from vllm.model_executor.layers.fused_moe import RoutedExperts
+ from vllm.model_executor.layers.fusion.quant_activation import QuantizedActivation
+ from vllm.model_executor.layers.layernorm import RMSNorm
+ from vllm.model_executor.layers.linear import LinearBase, UnquantizedLinearMethod
++from vllm.model_executor.layers.quantization.online.fp8 import Fp8PtpcOnlineLinearMethod
+ from vllm.model_executor.layers.logits_processor import LogitsProcessor
+ from vllm.model_executor.layers.mamba.mamba_utils import (
+     MambaStateCopyFunc,
+@@ -886,7 +887,10 @@ def _linear_precision_sets_for_module(
+             parent, dot, leaf = name.rpartition(".")
+             shards = packed_modules_mapping.get(leaf, [leaf])
+             expanded = [f"{parent}{dot}{shard}" for shard in shards]
+-            if isinstance(module.quant_method, UnquantizedLinearMethod):
++            if isinstance(
++                module.quant_method,
++                (UnquantizedLinearMethod, Fp8PtpcOnlineLinearMethod),
++            ):
+                 bf16_linears.update(expanded)
+             elif hasattr(module, "weight") and module.weight.dtype == MXFP8_VALUE_DTYPE:
+                 mxfp8_linears.update(expanded)
+diff --git a/vllm/models/mistral/mistral_large5/nvidia/mtp.py b/vllm/models/mistral/mistral_large5/nvidia/mtp.py
+index 1111111..2222222 100644
+--- a/vllm/models/mistral/mistral_large5/nvidia/mtp.py
++++ b/vllm/models/mistral/mistral_large5/nvidia/mtp.py
+@@ -217,11 +217,8 @@ class MistralLarge5MTPModel(nn.Module):
+         hidden_size = config.hidden_size
+ 
+         # Placeholder replaced by `load_eagle_model` with the target's embeddings.
+-        self.embed_tokens = VocabParallelEmbedding(
+-            config.vocab_size,
+-            hidden_size,
+-            prefix=maybe_prefix(prefix, "embed_tokens"),
+-        )
++        # Avoid allocating a throwaway ~768 MiB/GPU tensor before sharing.
++        self.embed_tokens = None
+ 
+         norm_strategy = getattr(config, "mtp_norm_strategy", "eagle")
+         self.norm_e: RMSNorm | None = None
+@@ -357,12 +354,8 @@ class MistralLarge5MTP(
+             vllm_config.quant_config = target_quant_config
+ 
+         # Unquantized placeholder replaced by `load_eagle_model` with target lm_head.
+-        self.lm_head = ParallelLMHead(
+-            draft_hf_config.vocab_size,
+-            draft_hf_config.hidden_size,
+-            quant_config=None,
+-            prefix=maybe_prefix(prefix, "lm_head"),
+-        )
++        # Avoid allocating a throwaway ~768 MiB/GPU tensor before sharing.
++        self.lm_head = None
+         self.logits_processor = LogitsProcessor(
+             draft_hf_config.vocab_size,
+             soft_cap=getattr(draft_hf_config, "softmax_tanh_gating", None),
+diff --git a/vllm/models/mistral/mistral_large5/nvidia/mxfp4_routed_experts.py b/vllm/models/mistral/mistral_large5/nvidia/mxfp4_routed_experts.py
+index 0fe04a44..99999999 100644
+--- a/vllm/models/mistral/mistral_large5/nvidia/mxfp4_routed_experts.py
++++ b/vllm/models/mistral/mistral_large5/nvidia/mxfp4_routed_experts.py
+@@ -2,6 +2,7 @@
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ """Load ML5 routed experts from BF16 or packed MXFP4; serve them as MXFP4 x MXFP8."""
+ 
++import os
+ from typing import Any, cast
+ 
+ import torch
+@@ -22,6 +23,7 @@ from vllm.model_executor.layers.linear import LinearBase, UnquantizedLinearMetho
+ from vllm.model_executor.layers.quantization.base_config import QuantizeMethodBase
+ from vllm.model_executor.layers.quantization.modelopt import ModelOptMxFp8Config
+ from vllm.model_executor.layers.quantization.mxfp4 import Mxfp4MoEMethod
++from vllm.model_executor.layers.quantization.online.fp8 import Fp8PtpcOnlineLinearMethod
+ from vllm.model_executor.layers.quantization.online.moe_base import OnlineMoEMethodBase
+ from vllm.model_executor.layers.quantization.online.mxfp4 import (
+     Mxfp4OnlineMoEMethod,
+@@ -453,6 +455,14 @@ ML5_MXFP4_MOE_METHODS = (
+ )
+ 
+ 
++class MistralFp8Head(Fp8PtpcOnlineLinearMethod):
++    """FP8 PTPC lm_head that casts output logits to requested head_dtype (FP32)."""
++
++    def apply_with_output_dtype(self, layer, hidden_states, bias, dtype):
++        logits = self.apply(layer, hidden_states).to(dtype)
++        return logits if bias is None else logits + bias.to(dtype)
++
++
+ class MistralModelOptMxfp4Mxfp8RoutedExpertsConfig(ModelOptMxFp8Config):
+     """Opt-in MXFP4 routed experts; other modules retain ModelOpt MXFP8."""
+ 
+@@ -509,7 +519,26 @@ class MistralModelOptMxfp4Mxfp8RoutedExpertsConfig(ModelOptMxFp8Config):
+             return MistralMxfp4Mxfp8BF16MoEMethod(
+                 moe=layer.moe_config, packed=self.packed_routed_experts
+             )
+-        return super().get_quant_method(layer, prefix)
++        if (
++            isinstance(layer, ParallelLMHead)
++            and os.environ.get("NEMO_ONLINE_FP8_HEAD", "0") == "1"
++        ):
++            return MistralFp8Head()
++        method = super().get_quant_method(layer, prefix)
++        if (
++            os.environ.get("NEMO_ONLINE_FP8_TRUNK", "0") == "1"
++            and isinstance(layer, LinearBase)
++            and not isinstance(layer, ParallelLMHead)
++            and isinstance(method, UnquantizedLinearMethod)
++            and ".indexer." not in prefix
++            and not prefix.endswith(".gate")
++            and not any(
++                p in ("vision_encoder", "vision_language_adapter")
++                for p in prefix.split(".")
++            )
++        ):
++            return Fp8PtpcOnlineLinearMethod()
++        return method
+ 
+ 
+ class MistralBf16Mxfp4Mxfp8RoutedExpertsConfig(
+diff --git a/vllm/v1/worker/gpu/sample/prompt_logprob.py b/vllm/v1/worker/gpu/sample/prompt_logprob.py
+index 1111111..2222222 100644
+--- a/vllm/v1/worker/gpu/sample/prompt_logprob.py
++++ b/vllm/v1/worker/gpu/sample/prompt_logprob.py
+@@ -17,7 +17,7 @@ from vllm.v1.worker.gpu.sample.logprob import (
+     compute_topk_scores,
+ )
+ 
+-CHUNK_SIZE = 1024
++CHUNK_SIZE = 128
+ # Cap rows x k per torch.topk call, whose workspace grows with both (~5.5 GiB
+ # for 1024 rows at a 152k vocab). Only splits chunks when k is very large.
+ TOPK_MAX_ELEMENTS = 64 << 20
