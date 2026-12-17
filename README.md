@@ -6,6 +6,7 @@ Tested, reproducible setups for serving self-hosted models. Each recipe ships a 
 
 | Recipe | Checkpoint | Engine | Solo decode | 7-8 concurrent | Context |
 |---|---|---|---|---|---|
+| [nemochonk-nano-95b-vllm-dual-5090](recipes/nemochonk-nano-95b-vllm-dual-5090/) | NemoChonk-Nano-95B-A7B-Preview MXFP4 (official) | vLLM 0.35 + Mistral fork + MTP | 140-145 tok/s (~120 code) | 611-673 tok/s | 262k (297k KV pool) |
 | [qwen3.8-27b-nvfp4-slang-dflash2-dual-5090](recipes/qwen3.8-27b-nvfp4-slang-dflash2-dual-5090/) | Qwen3.8-27B-NVFP4 (Inferact) | SGLang main + DFlash2 | 178-187 tok/s | 624 tok/s | 250k (KV pool) |
 | [qwen3.8-27b-nvfp4-slang-dual-5090](recipes/qwen3.8-27b-nvfp4-slang-dual-5090/) | Qwen3.8-27B-NVFP4 (RadixArk) | SGLang + DSpark | 120-190 tok/s | 434 tok/s | 262k (native) |
 | [qwen3.8-27b-nvfp4-vllm-dflash2-dual-5090](recipes/qwen3.8-27b-nvfp4-vllm-dflash2-dual-5090/) | Qwen3.8-27B-NVFP4 (unsloth) | vLLM 0.28.0 + DFlash2 (NVFP4 draft) | 115-152 tok/s | 258 tok/s | 512k (YaRN) |
