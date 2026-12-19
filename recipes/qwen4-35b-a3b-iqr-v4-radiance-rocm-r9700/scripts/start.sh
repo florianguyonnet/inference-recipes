@@ -29,9 +29,11 @@ HOST_PORT="${HOST_PORT:-8000}"
 MAX_MODEL_LEN="${MAX_MODEL_LEN:-524288}"
 MAX_NUM_SEQS="${MAX_NUM_SEQS:-2}"
 KV_CACHE_DTYPE="${KV_CACHE_DTYPE:-i8}"
+EMBEDDING_PLACEMENT="${EMBEDDING_PLACEMENT:-vram}"
 NGRAM_PLACEMENT="${NGRAM_PLACEMENT:-disk}"
 CHECKPOINT_SLOTS="${CHECKPOINT_SLOTS:-4}"
-NUM_SPECULATIVE_TOKENS="${NUM_SPECULATIVE_TOKENS:-3}"
+NUM_SPECULATIVE_TOKENS="${NUM_SPECULATIVE_TOKENS:-7}"
+DRAFT_WINDOW="${DRAFT_WINDOW:-fixed}"
 
 if [[ "${1:-}" == "--stop" ]]; then
     docker rm -f "${CONTAINER_NAME}" 2>/dev/null || true
@@ -63,10 +65,12 @@ models:
     tp: 1
     max-model-len: ${MAX_MODEL_LEN}
     max-num-seqs: ${MAX_NUM_SEQS}
+    embedding-placement: ${EMBEDDING_PLACEMENT}
     kv-cache-dtype: ${KV_CACHE_DTYPE}
     ngram-placement: ${NGRAM_PLACEMENT}
     checkpoint-slots: ${CHECKPOINT_SLOTS}
     num-speculative-tokens: ${NUM_SPECULATIVE_TOKENS}
+    draft-window: ${DRAFT_WINDOW}
 EOF
 
 # Resolve host render GID (Docker matches --group-add against image /etc/group).

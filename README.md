@@ -31,7 +31,7 @@ Hardware for all of them: 2× NVIDIA RTX 5090 (32 GB, sm_120), KVM VM, Docker + 
 
 | Recipe | Checkpoint | Engine | Solo code decode | Prefill (~4.7k) | Context |
 |---|---|---|---|---|---|
-| [qwen4-35b-a3b-iqr-v4-radiance-rocm-r9700](recipes/qwen4-35b-a3b-iqr-v4-radiance-rocm-r9700/) | Qwen4-35B-A3B `iq4r-v4-df2` (StillDeadcode) | Radiance + DFlash2 (`libr4d`) | **292.6 tok/s** | **10 639 tok/s** | 512k (968k `i8` KV pool) |
+| [qwen4-35b-a3b-iqr-v4-radiance-rocm-r9700](recipes/qwen4-35b-a3b-iqr-v4-radiance-rocm-r9700/) | Qwen4-35B-A3B `iq4r-v4-df2` (StillDeadcode) | Radiance + DFlash2 (`libr4d`) | **454.8 tok/s** | **11 322 tok/s** | 512k (875k `i8` KV pool) |
 | [qwen4-35b-a3b-gguf-llamacpp-rocm-r9700](recipes/qwen4-35b-a3b-gguf-llamacpp-rocm-r9700/) | Qwen4-35B-A3B `UD-Q4_K_XL` (unsloth) | llama.cpp ROCm 10.2 + MTP | 141.9 tok/s | 3 230 tok/s | 65k (`q8_0`/`f16` KV) |
 | [muse-glimmer-1.5-30b-u5-radiance-rocm-r9700](recipes/muse-glimmer-1.5-30b-u5-radiance-rocm-r9700/) | Muse-Glimmer-1.5-30B `u5` + DFlash2 (Tangenius) | Radiance + DFlash2 (`libr4d`) | **145.6 tok/s** | **2 536 tok/s** | 512k (997k `i8` KV pool) |
 | [muse-glimmer-1.5-30b-gguf-llamacpp-dflash2-rocm-r9700](recipes/muse-glimmer-1.5-30b-gguf-llamacpp-dflash2-rocm-r9700/) | Muse-Glimmer-1.5-30B QAD INT4 + DFlash2 (Meta) | llama.cpp ROCm 10.2 + DFlash2 | **156.2 tok/s** | 1 319 tok/s | 512k (`f16` KV + vision) |

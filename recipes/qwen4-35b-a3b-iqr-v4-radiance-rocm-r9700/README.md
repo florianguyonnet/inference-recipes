@@ -13,18 +13,17 @@ on a single **AMD Radeon AI PRO R9700** (`gfx1201`, 32 GB VRAM) with **30 GiB RA
 
 ## Measured performance (2026-12-19, single R9700)
 
-`./scripts/smoke.sh`, `qwen4-35b-a3b-iq4r-v4-df2-1215.rad`, `max-model-len: 524288`, `kv-cache-dtype: i8`, `ngram-placement: disk`, DFlash2 (`num-speculative-tokens: 3`), compared directly against [`qwen4-35b-a3b-gguf-llamacpp-rocm-r9700`](../qwen4-35b-a3b-gguf-llamacpp-rocm-r9700/) on identical prompts:
+`./scripts/smoke.sh`, `qwen4-35b-a3b-iq4r-v4-df2-1215.rad`, `max-model-len: 524288`, `kv-cache-dtype: i8`, `ngram-placement: disk`, `embedding-placement: vram`, DFlash2 (`num-speculative-tokens: 7`, `draft-window: fixed`), compared against `spec=3` and [`qwen4-35b-a3b-gguf-llamacpp-rocm-r9700`](../qwen4-35b-a3b-gguf-llamacpp-rocm-r9700/) on identical prompts:
 
-| Metric | Radiance (`iq4r-v4-df2` + DFlash2) | llama.cpp (`UD-Q4_K_XL` + MTP) |
-|---|---:|---:|
-| Load time | **10 s** | 7–15 s |
-| Code decode (512 tok) | **292.6 tok/s** (1.78 s, TTFT 30 ms) | 141.9 tok/s (3.79 s) |
-| Prefill (~4.8k tok) | **10 639 tok/s** (TTFT 0.45 s) | 3 230 tok/s (1.64 s) |
-| Decode after 4.8k prompt | **282.7 tok/s** | 121.0 tok/s |
-| Tool call (`get_weather`) | **203.5 tok/s** (0.33 s) | 145.1 tok/s (0.52 s) |
-| Context / KV pool (VRAM) | **512k** (`968 544` tok pool in `10.14 GiB` `i8`) | 65k (`q8_0`/`f16`) |
-| VRAM split | `19.26 GiB` weights (100% experts) + `10.14 GiB` KV | `24.8–25.4 GiB` total |
-| Host RAM used | **3.9 / 30 GiB** (`26 GiB` available) | 3.0 / 30 GiB |
+| Metric | Radiance (`spec=7`, `embd=vram`) | Radiance (`spec=3`, `embd=ram`) | llama.cpp (`UD-Q4_K_XL` + MTP) |
+|---|---:|---:|---:|
+| Load time | **10 s** | **10 s** | 7–15 s |
+| Code decode (512 tok) | **454.8 tok/s** (1.17 s, TTFT 40 ms) | 292.6 tok/s (1.78 s) | 141.9 tok/s (3.79 s) |
+| Prefill (~4.8k tok) | **11 322 tok/s** (TTFT 0.42 s) | 10 639 tok/s (TTFT 0.45 s) | 3 230 tok/s (1.64 s) |
+| Tool call (`get_weather`) | **225.0 tok/s** (0.30 s) | 203.5 tok/s (0.33 s) | 145.1 tok/s (0.52 s) |
+| Context / KV pool (VRAM) | **512k** (`875 368` tok pool in `9.19 GiB` `i8`) | **512k** (`968 544` tok pool) | 65k (`q8_0`/`f16` KV) |
+| VRAM split | `20.21 GiB` weights (100% experts + embd) + `9.19 GiB` KV | `19.26 GiB` + `10.14 GiB` KV | `24.8–25.4 GiB` total |
+| Host RAM used | **3.9 / 30 GiB** (`26 GiB` available) | 3.9 / 30 GiB | 3.0 / 30 GiB |
 
 ## Quick start
 
